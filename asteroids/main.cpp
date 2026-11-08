@@ -12,6 +12,7 @@ const int MAX_ROCKS = 32;
 const int START_ROCKS = 4;
 const float ROCK_RADIUS[3] = {0.15f, 0.08f, 0.04f};
 const float ROCK_SPEED[3] = {0.15f, 0.25f, 0.40f};
+const int ROCK_POINTS[3] = {20, 50, 100};
 const float HITBOX = 0.85f;
 
 const float TURN_SPEED = 4.0f;
@@ -53,6 +54,7 @@ struct Game {
   Rock rocks[MAX_ROCKS];
   Bullet bullets[MAX_BULLETS];
   float time = 0.0f;
+  int score = 0;
 };
 
 float randf(float lo, float hi) {
@@ -108,10 +110,22 @@ void startWave(Game &g) {
   }
 }
 
+void drawNumber(int tex, int n, float rightX, float y, float hw, float hh) {
+  float x = rightX;
+  float step = hw * 2.0f * 1.1f;
+  do {
+    int d = n % 10;
+    drawSprite(tex, x, y, hw, hh, d * 0.1f, 0.0f, 0.1f, 1.0f);
+    x -= step;
+    n /= 10;
+  } while (n > 0);
+}
+
 int main() {
   engineInit(800, 800, "Asteroid");
   int shipTex = loadTexture("asteroids/textures/ship.png", Filter::Linear);
   int rockTex = loadTexture("asteroids/textures/rock.png", Filter::Linear);
+  int digitsTex = loadTexture("asteroids/textures/digits.png", Filter::Linear);
 
   Game g;
   startWave(g);
@@ -204,6 +218,7 @@ int main() {
           Rock dead = r;
           r.alive = false;
           b.alive = false;
+          g.score += ROCK_POINTS[dead.size];
           if (dead.size < 2) {
             spawnRock(g.rocks, dead.x, dead.y, dead.size + 1);
             spawnRock(g.rocks, dead.x, dead.y, dead.size + 1);
@@ -246,6 +261,11 @@ int main() {
 
     drawSprite(shipTex, g.ship.x, g.ship.y, SHIP_SIZE, SHIP_SIZE, 0, 0, 1, 1,
                g.ship.angle);
+
+    float halfW, halfH;
+    getWorldHalfSize(halfW, halfH);
+    drawNumber(digitsTex, g.score, halfW - 0.06f, -halfH + 0.08f, 0.025f,
+               0.05f);
 
     engineEndFrame();
   }

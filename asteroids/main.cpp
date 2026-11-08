@@ -7,6 +7,8 @@
 #include <random>
 
 constexpr float TAU = 2.0f * std::numbers::pi_v<float>;
+const int START_LIVES = 3;
+const float INVULN_TIME = 2.0f;
 
 const int MAX_ROCKS = 32;
 const int START_ROCKS = 4;
@@ -47,6 +49,7 @@ struct Ship {
   float x = 0.0f, y = 0.0f;
   float vx = 0.0f, vy = 0.0f;
   float angle = 0.0f;
+  float invuln = INVULN_TIME;
 };
 
 struct Game {
@@ -55,6 +58,7 @@ struct Game {
   Bullet bullets[MAX_BULLETS];
   float time = 0.0f;
   int score = 0;
+  int lives = START_LIVES;
 };
 
 float randf(float lo, float hi) {
@@ -228,14 +232,22 @@ int main() {
       }
     }
 
-    for (const Rock &r : g.rocks) {
-      if (!r.alive)
-        continue;
-      float dx = g.ship.x - r.x, dy = g.ship.y - r.y;
-      float rad = ROCK_RADIUS[r.size] * HITBOX + SHIP_SIZE * 0.7f;
-      if (dx * dx + dy * dy < rad * rad) {
-        g.ship = Ship{};
-        break;
+    if (g.ship.invuln > 0.0f)
+      g.ship.invuln -= dt;
+
+    if (g.ship.invuln <= 0.0f) {
+      for (const Rock &r : g.rocks) {
+        if (!r.alive)
+          continue;
+        float dx = g.ship.x - r.x, dy = g.ship.y - r.y;
+        float rad = ROCK_RADIUS[r.size] * HITBOX + SHIP_SIZE * 0.7f;
+        if (dx * dx + dy * dy < rad * rad) {
+          if (g.lives > 0)
+            g.lives--;
+
+          g.ship = Ship{};
+          break;
+        }
       }
     }
 
@@ -253,17 +265,23 @@ int main() {
         drawQuad(b.x, b.y, BULLET_SIZE, BULLET_SIZE);
     }
 
-    if (thrusting && std::fmod(g.time, 0.1f) < 0.05f) {
+    bool shipVisible = g.ship.invuln <= 0.0f || std::fmod(g.time, 0.2f) < 0.1f;
+    if (shipVisible && thrusting && std::fmod(g.time, 0.1f) < 0.05f) {
       float tailX = g.ship.x - fx * SHIP_SIZE * 1.1f;
       float tailY = g.ship.y - fy * SHIP_SIZE * 1.1f;
       drawQuad(tailX, tailY, 0.008f, 0.015f, g.ship.angle);
     }
 
-    drawSprite(shipTex, g.ship.x, g.ship.y, SHIP_SIZE, SHIP_SIZE, 0, 0, 1, 1,
-               g.ship.angle);
+    if (shipVisible)
+      drawSprite(shipTex, g.ship.x, g.ship.y, SHIP_SIZE, SHIP_SIZE, 0, 0, 1, 1,
+                 g.ship.angle);
 
     float halfW, halfH;
     getWorldHalfSize(halfW, halfH);
+    for (int i = 0; i < g.lives; i++) {
+      float x = -halfW + 0.06f + i * 0.07f;
+      drawSprite(shipTex, x, -halfH + 0.08f, 0.025f, 0.025f, 0, 0, 1, 1);
+    }
     drawNumber(digitsTex, g.score, halfW - 0.06f, -halfH + 0.08f, 0.025f,
                0.05f);
 

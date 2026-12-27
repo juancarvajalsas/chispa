@@ -1187,8 +1187,8 @@ int loadTexture(const char *path, Filter filter) {
   samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
   VkFilter vkFilter =
       (filter == Filter::Linear ? VK_FILTER_LINEAR : VK_FILTER_NEAREST);
-  samplerInfo.magFilter = VK_FILTER_NEAREST;
-  samplerInfo.minFilter = VK_FILTER_NEAREST;
+  samplerInfo.magFilter = vkFilter;
+  samplerInfo.minFilter = vkFilter;
   samplerInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
   samplerInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
   samplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;

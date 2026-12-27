@@ -9,6 +9,7 @@ layout(push_constant) uniform PushConstants {
   vec2 offset;
   vec2 halfSize;
   mat4 proj;
+  vec4 color;
   vec2 uvOffset;
   vec2 uvScale;
   int useTexture;
@@ -16,9 +17,9 @@ layout(push_constant) uniform PushConstants {
 }
 pc;
 void main() {
+  vec4 base = vec4(1.0);
   if (pc.useTexture == 1) {
-    outColor = texture(tex, fragUV);
-  } else {
-    outColor = vec4(1.0, 1.0, 1.0, 1.0);
+    base = texture(tex, fragUV);
   }
+  outColor = base * pc.color;
 }

@@ -12,6 +12,8 @@ const float INVULN_TIME = 2.0f;
 
 const int MAX_ROCKS = 32;
 const int START_ROCKS = 4;
+const int MAX_WAVE_ROCKS = 8;
+static_assert(MAX_WAVE_ROCKS * 4 <= MAX_ROCKS, "rock pool too small");
 const float ROCK_RADIUS[3] = {0.15f, 0.08f, 0.04f};
 const float ROCK_SPEED[3] = {0.15f, 0.25f, 0.40f};
 const int ROCK_POINTS[3] = {20, 50, 100};
@@ -57,6 +59,7 @@ struct Game {
   Rock rocks[MAX_ROCKS];
   Bullet bullets[MAX_BULLETS];
   float time = 0.0f;
+  int wave = 0;
   int score = 0;
   int lives = START_LIVES;
 };
@@ -102,14 +105,19 @@ void wrap(float &x, float &y, float radius) {
 }
 
 void startWave(Game &g) {
+  int count = std::min(START_ROCKS + g.wave, MAX_WAVE_ROCKS);
+  g.wave++;
+
   float halfW, halfH;
   getWorldHalfSize(halfW, halfH);
-  for (int n = 0; n < START_ROCKS; n++) {
-    float x, y;
+  for (int n = 0; n < count; n++) {
+    float x, y, dx, dy;
     do {
       x = randf(-halfW, halfW);
       y = randf(-halfH, halfH);
-    } while (x * x + y * y < 0.5f * 0.5f);
+      dx = x - g.ship.x;
+      dy = y - g.ship.y;
+    } while (dx * dx + dy * dy < 0.5f * 0.5f);
     spawnRock(g.rocks, x, y, 0);
   }
 }
@@ -252,6 +260,11 @@ int main() {
     }
 
     engineBeginFrame();
+
+    bool allRocksDead = std::none_of(std::begin(g.rocks), std::end(g.rocks),
+                                     [](const Rock &r) { return r.alive; });
+    if (allRocksDead)
+      startWave(g);
 
     for (const Rock &r : g.rocks) {
       if (!r.alive)

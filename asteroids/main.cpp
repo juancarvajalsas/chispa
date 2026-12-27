@@ -154,6 +154,11 @@ int main() {
     dt = std::min(dt, 0.05f);
     g.time += dt;
 
+    if (isKeyPressed(GLFW_KEY_ENTER) && g.lives <= 0) {
+      g = Game{};
+      startWave(g);
+    }
+
     if (isKeyDown(GLFW_KEY_LEFT))
       g.ship.angle -= TURN_SPEED * dt;
     if (isKeyDown(GLFW_KEY_RIGHT))
@@ -182,7 +187,7 @@ int main() {
     g.ship.y += g.ship.vy * dt;
     wrap(g.ship.x, g.ship.y, SHIP_SIZE);
 
-    if (isKeyPressed(GLFW_KEY_SPACE)) {
+    if (isKeyPressed(GLFW_KEY_SPACE) && g.lives > 0) {
       for (Bullet &b : g.bullets) {
         if (!b.alive) {
           b.alive = true;
@@ -243,15 +248,14 @@ int main() {
     if (g.ship.invuln > 0.0f)
       g.ship.invuln -= dt;
 
-    if (g.ship.invuln <= 0.0f) {
+    if (g.lives > 0 && g.ship.invuln <= 0.0f) {
       for (const Rock &r : g.rocks) {
         if (!r.alive)
           continue;
         float dx = g.ship.x - r.x, dy = g.ship.y - r.y;
         float rad = ROCK_RADIUS[r.size] * HITBOX + SHIP_SIZE * 0.7f;
         if (dx * dx + dy * dy < rad * rad) {
-          if (g.lives > 0)
-            g.lives--;
+          g.lives--;
 
           g.ship = Ship{};
           break;
@@ -259,12 +263,12 @@ int main() {
       }
     }
 
-    engineBeginFrame();
-
     bool allRocksDead = std::none_of(std::begin(g.rocks), std::end(g.rocks),
                                      [](const Rock &r) { return r.alive; });
     if (allRocksDead)
       startWave(g);
+
+    engineBeginFrame();
 
     for (const Rock &r : g.rocks) {
       if (!r.alive)
@@ -278,7 +282,8 @@ int main() {
         drawQuad(b.x, b.y, BULLET_SIZE, BULLET_SIZE);
     }
 
-    bool shipVisible = g.ship.invuln <= 0.0f || std::fmod(g.time, 0.2f) < 0.1f;
+    bool shipVisible = g.lives > 0 && (g.ship.invuln <= 0.0f ||
+                                       std::fmod(g.time, 0.2f) < 0.1f);
     if (shipVisible && thrusting && std::fmod(g.time, 0.1f) < 0.05f) {
       float tailX = g.ship.x - fx * SHIP_SIZE * 1.1f;
       float tailY = g.ship.y - fy * SHIP_SIZE * 1.1f;
@@ -295,8 +300,20 @@ int main() {
       float x = -halfW + 0.06f + i * 0.07f;
       drawSprite(shipTex, x, -halfH + 0.08f, 0.025f, 0.025f, 0, 0, 1, 1);
     }
-    drawNumber(digitsTex, g.score, halfW - 0.06f, -halfH + 0.08f, 0.025f,
-               0.05f);
+
+    if (g.lives > 0) {
+      drawNumber(digitsTex, g.score, halfW - 0.06f, -halfH + 0.08f, 0.025f,
+                 0.05f);
+    } else {
+      int digits = 1;
+      for (int n = g.score; n >= 10; n /= 10) {
+        digits++;
+      }
+      float hw = 0.07f;
+      float step = hw * 2.0f * 1.1f;
+      drawNumber(digitsTex, g.score, (digits - 1) * step * 0.5f, 0.0f, hw,
+                 hw * 2.0f);
+    }
 
     engineEndFrame();
   }

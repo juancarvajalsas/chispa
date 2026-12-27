@@ -103,11 +103,14 @@ struct PushConstants {
   float offset[2];
   float halfSize[2];
   float proj[16];
+  float color[4]; // vec4: must start at multiple of 16
   float uvOffset[2];
   float uvScale[2];
   int useTexture;
   float angle;
 };
+static_assert(offsetof(PushConstants, color) == 80);
+static_assert(sizeof(PushConstants) == 120);
 
 static const std::vector<const char *> deviceExtensions = {
     VK_KHR_SWAPCHAIN_EXTENSION_NAME};
@@ -986,7 +989,7 @@ void engineBeginFrame() {
 
 static void drawInternal(int texHandle, float x, float y, float hw, float hh,
                          float uvX, float uvY, float uvW, float uvH,
-                         int useTexture, float angle) {
+                         int useTexture, float angle, Color color) {
   if (useTexture && texHandle >= 0 && texHandle < (int)textures.size()) {
     vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
                             pipelineLayout, 0, 1,
@@ -1009,6 +1012,10 @@ static void drawInternal(int texHandle, float x, float y, float hw, float hh,
   pc.halfSize[1] = hh;
   pc.useTexture = useTexture;
   pc.angle = angle;
+  pc.color[0] = color.r;
+  pc.color[1] = color.g;
+  pc.color[2] = color.b;
+  pc.color[3] = color.a;
 
   for (int i = 0; i < 16; i++) {
     pc.proj[i] = proj[i];
@@ -1025,13 +1032,13 @@ static void drawInternal(int texHandle, float x, float y, float hw, float hh,
   vkCmdDraw(commandBuffer, 6, 1, 0, 0);
 }
 
-void drawQuad(float x, float y, float hw, float hh, float angle) {
-  drawInternal(-1, x, y, hw, hh, 0, 0, 1, 1, 0, angle);
+void drawQuad(float x, float y, float hw, float hh, float angle, Color color) {
+  drawInternal(-1, x, y, hw, hh, 0, 0, 1, 1, 0, angle, color);
 }
 
 void drawSprite(int handle, float x, float y, float hw, float hh, float uvX,
-                float uvY, float uvW, float uvH, float angle) {
-  drawInternal(handle, x, y, hw, hh, uvX, uvY, uvW, uvH, 1, angle);
+                float uvY, float uvW, float uvH, float angle, Color color) {
+  drawInternal(handle, x, y, hw, hh, uvX, uvY, uvW, uvH, 1, angle, color);
 }
 
 void engineEndFrame() {

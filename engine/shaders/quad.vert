@@ -5,6 +5,7 @@ layout(push_constant) uniform PushConstants {
   vec2 offset;
   vec2 halfSize;
   mat4 proj;
+  vec4 color;
   vec2 uvOffset;
   vec2 uvScale;
   int useTexture;

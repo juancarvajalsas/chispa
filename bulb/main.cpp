@@ -22,15 +22,15 @@ struct Animation {
 };
 
 void drawFrameFromSprite(const SpriteSheet &spriteSheet, float x, float y,
-                         float hw, float hh, int frame) {
+                         float hw, float hh, int frame, bool flipX) {
   int col = frame % spriteSheet.columns;
   int row = frame / spriteSheet.columns;
 
   float frameWidth = 1.0f / static_cast<float>(spriteSheet.columns);
   float frameHeight = 1.0f / static_cast<float>(spriteSheet.rows);
 
-  float uvX = static_cast<float>(col) * frameWidth;
-  float uvW = frameWidth;
+  float uvX = static_cast<float>(col + (flipX ? 1 : 0)) * frameWidth;
+  float uvW = frameWidth * (flipX ? -1.0f : 1.0f);
   float uvY = static_cast<float>(row) * frameHeight;
   float uvH = frameHeight;
   drawSprite(spriteSheet.tex, x, y, hw, hh, uvX, uvY, uvW, uvH);
@@ -54,11 +54,17 @@ int main() {
   Animation flap = {0, 4, 10.0f, true};
   Animation crack = {4, 4, 6.0f, false};
   bool isFlap{true};
+  bool isFlipX{false};
   auto lastTime = std::chrono::high_resolution_clock::now();
   while (!engineShouldClose()) {
     enginePollEvents();
     if (isKeyDown(GLFW_KEY_ESCAPE))
       break;
+
+    if (isKeyDown(GLFW_KEY_LEFT))
+      isFlipX = true;
+    else if (isKeyDown(GLFW_KEY_RIGHT))
+      isFlipX = false;
 
     auto now = std::chrono::high_resolution_clock::now();
     float dt = std::chrono::duration<float>(now - lastTime).count();
@@ -75,7 +81,8 @@ int main() {
     int frame = getFrameAnimationForTime(g.time, current);
 
     engineBeginFrame();
-    drawFrameFromSprite(spriteSheet, g.x, g.y, BULB_SIZE, BULB_SIZE, frame);
+    drawFrameFromSprite(spriteSheet, g.x, g.y, BULB_SIZE, BULB_SIZE, frame,
+                        isFlipX);
     engineEndFrame();
   }
 

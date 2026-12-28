@@ -1,16 +1,24 @@
 #include "../engine/engine.h"
 #include <GLFW/glfw3.h>
+#include <algorithm>
+#include <chrono>
 const float BULB_SIZE = 0.15f;
 const int IMAGE_PER_WIDTH = 4;
 const int IMAGE_PER_HEIGHT = 2;
-const int TOTAL_IMAGES = IMAGE_PER_WIDTH * IMAGE_PER_HEIGHT;
 
 struct Game {
   float x, y;
+  float time;
 };
 
 struct SpriteSheet {
   int tex, columns, rows;
+};
+
+struct Animation {
+  int first, count;
+  float fps;
+  bool loop;
 };
 
 void drawFrameFromSprite(const SpriteSheet &spriteSheet, float x, float y,
@@ -28,28 +36,43 @@ void drawFrameFromSprite(const SpriteSheet &spriteSheet, float x, float y,
   drawSprite(spriteSheet.tex, x, y, hw, hh, uvX, uvY, uvW, uvH);
 }
 
+int getFrameAnimationForTime(const float time, const Animation &animation) {
+  int animTimeFrame = static_cast<int>(time * animation.fps);
+  if (animation.loop)
+    return animation.first + (animTimeFrame % animation.count);
+
+  return std::min(animation.first + animation.count - 1,
+                  animation.first + animTimeFrame);
+}
+
 int main() {
   engineInit(800, 800, "Bulb");
   int spriteTex = loadTexture("bulb/textures/bulb-test.png", Filter::Linear);
 
   Game g = {};
-  int frame = 0;
   SpriteSheet spriteSheet = {spriteTex, IMAGE_PER_WIDTH, IMAGE_PER_HEIGHT};
-
+  Animation flap = {0, 4, 10.0f, true};
+  Animation crack = {4, 4, 6.0f, false};
+  bool isFlap{true};
+  auto lastTime = std::chrono::high_resolution_clock::now();
   while (!engineShouldClose()) {
     enginePollEvents();
     if (isKeyDown(GLFW_KEY_ESCAPE))
       break;
 
-    if (isKeyPressed(GLFW_KEY_UP))
-      frame++;
-    if (isKeyPressed(GLFW_KEY_DOWN))
-      frame--;
+    auto now = std::chrono::high_resolution_clock::now();
+    float dt = std::chrono::duration<float>(now - lastTime).count();
+    lastTime = now;
+    dt = std::min(dt, 0.05f);
 
-    if (frame >= TOTAL_IMAGES)
-      frame = 0;
-    if (frame < 0)
-      frame = TOTAL_IMAGES - 1;
+    if (isKeyPressed(GLFW_KEY_SPACE)) {
+      isFlap = false;
+      g.time = 0;
+    }
+
+    g.time += dt;
+    const Animation current = isFlap ? flap : crack;
+    int frame = getFrameAnimationForTime(g.time, current);
 
     engineBeginFrame();
     drawFrameFromSprite(spriteSheet, g.x, g.y, BULB_SIZE, BULB_SIZE, frame);
